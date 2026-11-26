@@ -171,10 +171,11 @@ local function Fill(saved, default)
 	return saved
 end
 
--- With another class nothing of DruidGod's shows, in the chat either: the family's shared files
--- (Reagents, Repair) write at merchants through here, and that class's own ...God says it already
+-- Every ...God addon loads on every character: with another class this one keeps quiet in the chat
+-- (the family's shared files write at merchants through here, and that class's own ...God says it
+-- already), unless you typed one of its commands (as MageGod's)
 function ns.Print(msg)
-	if not ns.IsDruid() then return end
+	if not (ns.inCommand or ns.IsDruid()) then return end
 	print(L.PREFIX .. msg)
 end
 
@@ -403,6 +404,12 @@ function ns.Movable(frame, key, defaultPoint, label)
 end
 
 function ns.SetUnlocked(on)
+	-- Another class: nothing to move, and it says why, whichever way you asked (the options' button,
+	-- the minimap button or the command)
+	if on and not ns.IsDruid() then
+		print(L.PREFIX .. L.OTHER_CLASS)
+		return
+	end
 	if InCombatLockdown() then
 		ns.Print(L.NOT_IN_COMBAT)
 		return
@@ -445,7 +452,11 @@ SlashCmdList.DRUIDGOD = function(msg)
 	end
 	local command = ns.commands[word]
 	if command then
-		command(word)
+		-- What a command says is said, whatever the class
+		ns.inCommand = true
+		local ok, err = pcall(command, word)
+		ns.inCommand = false
+		if not ok then error(err, 0) end
 	else
 		Help()
 	end

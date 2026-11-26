@@ -9,6 +9,7 @@ local L = {
 	NOT_IN_COMBAT = "not in combat: try again when the fight is over.",
 	UNLOCKED = "displays unlocked: drag them where you want them. /druidgod lock when you're done.",
 	LOCKED = "displays locked.",
+	OTHER_CLASS = "only for a druid: on this character it stays hidden.",
 
 	-- Reminders
 	REMINDERS_NAME = "Mark and Thorns",
@@ -293,6 +294,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.NOT_IN_COMBAT = "no en combate: vuelve a probar cuando acabe la pelea."
 	L.UNLOCKED = "avisos desbloqueados: arrástralos donde quieras. /druida bloquear cuando acabes."
 	L.LOCKED = "avisos bloqueados."
+	L.OTHER_CLASS = "solo para un druida: en este personaje no se muestra."
 
 	L.REMINDERS_NAME = "Marca y Espinas"
 	L.CLICK_CAST = "Clic: lanzarte %s"

@@ -1,6 +1,6 @@
 # 1.0.1
 
-- With another class DruidGod shows nothing at all: no reminders, no samples or boxes when you move the displays, and no lines in the chat at merchants. Handy if you have the whole family of addons installed: each class sees only its own.
+- With another class DruidGod shows nothing at all: no reminders, nothing to move (Move displays tells you it's for a druid), and no lines in the chat at merchants or when you reset your talents. The commands you type still answer. Handy if you have the whole family of addons installed: each class sees only its own.
 
 # 1.0.0
 

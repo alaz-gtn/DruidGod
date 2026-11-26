@@ -1793,13 +1793,30 @@ check(len(list(ns2.RepairReminders().values())) == 2 and len(list(ns2.ReagentRem
 drawn = list(g2.Drawn(button2).values())
 check(drawn == [], f"DruidGod draws nothing of it on a mage: {drawn}")
 check(button2.shown, "only its minimap button")
-g2.CanMerchantRepair = lambda: True
+# A merchant who repairs and sells runes, with gear at 40%; then a talent reset at the trainer
+g2.G.canRepair = True
+g2.DURABILITY[5] = rt2.table(40, 100)
 g2.MERCHANT = rt2.table(17031)
+g2.Fire("UPDATE_INVENTORY_DURABILITY")
 g2.Fire("MERCHANT_SHOW")
-check(said2 == [], f"nor writes in the chat at a merchant (MageGod says it): {said2}")
+g2.G.server, g2.G.money = 1795600000, 500000
+g2.POPUPS.CONFIRM_TALENT_WIPE = g2.CreateFrame("Frame")
+g2.Fire("CONFIRM_TALENT_WIPE", 10000, 0)
+g2.RunTimers()
+g2.ConfirmTalentWipe()
+g2.G.money = 490000
+g2.Fire("PLAYER_MONEY")
+check(said2 == [], f"nor writes in the chat at a merchant or a talent reset (MageGod says it): {said2}")
 ns2.SetUnlocked(True)
 drawn = list(g2.Drawn(button2).values())
+check(not ns2.unlocked and said2 == [L.PREFIX + L.OTHER_CLASS], f"moving the displays is refused, saying why: {said2}")
 check(drawn == [], f"nor while moving the displays: no samples, no boxes: {drawn}")
+del said2[:]
+g2.SlashCmdList.DRUIDGOD("unlock")
+check(not ns2.unlocked and said2 == [L.PREFIX + L.OTHER_CLASS], "the same with the command")
+del said2[:]
+g2.SlashCmdList.DRUIDGOD("bufos" if es else "buffs")
+check(len(said2) >= 2, f"a command you type still answers on a mage: {said2[:1]}")
 for word in ("procs", "swing", "pulse", "debuffs", "buffs", "range"):
     g2.SlashCmdList.DRUIDGOD(word)
 g2.G.now = g2.G.now + 1
