@@ -1,3 +1,7 @@
+# 1.0.1
+
+- With another class DruidGod shows nothing at all: no reminders, no samples or boxes when you move the displays, and no lines in the chat at merchants. Handy if you have the whole family of addons installed: each class sees only its own.
+
 # 1.0.0
 
 First release, in English and Spanish:

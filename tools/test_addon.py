@@ -17,7 +17,7 @@ printed = []
 lua.globals().py_print = lambda *a: printed.append(" ".join(str(x) for x in a))
 lua.globals().LOCALE = LOCALE
 
-lua.execute(r'''
+MOCKS = r'''
 print = function(...) local t = {} for i = 1, select("#", ...) do t[#t+1] = tostring((select(i, ...))) end py_print(table.concat(t, " ")) end
 format = string.format; strlower = string.lower; strupper = string.upper; max = math.max; min = math.min; abs = math.abs
 floor = math.floor; ceil = math.ceil
@@ -49,6 +49,7 @@ SPELLS = {
   [17543] = "Fire Protection", [17544] = "Frost Protection",
   [20484] = "Rebirth", [20739] = "Rebirth", [1225503] = "Reagent Economy",
   [6229] = "Shadow Ward", [11426] = "Ice Barrier",
+  [3561] = "Teleport: Stormwind", [1459] = "Arcane Intellect", [17031] = "Rune of Teleportation",
   [22812] = "Barkskin", [5211] = "Bash", [1079] = "Rip", [1328617] = "Lacerate", [24858] = "Moonkin Form",
 }
 -- How far each spell reaches
@@ -283,9 +284,13 @@ function CreateFrame(kind, name, parent, template)
   function f:RegisterEvent(e) self.events[e] = true end
   function f:RegisterUnitEvent(e) self.events[e] = true end
   function f:UnregisterEvent(e) self.events[e] = nil end
-  function f:CreateTexture() return Texture() end
+  function f:CreateTexture() local t = Texture() t.owner = self DRAWN[#DRAWN + 1] = t return t end
   -- A text made with a template has that template's font; one made without has none until it's given one
-  function f:CreateFontString(_, _, template) local t = Texture() t.isFont = true if template then t.font = { template } end return t end
+  function f:CreateFontString(_, _, template)
+    local t = Texture() t.isFont = true if template then t.font = { template } end
+    t.owner = self DRAWN[#DRAWN + 1] = t
+    return t
+  end
   function f:SetAlpha(a) self.alpha = Unwrap(a) self.hiddenAlpha = issecretvalue(a) end
   function f:SetStatusBarColor(...) self.barColor = { ... } end
   function f:SetShown(v) self.shown = v and true or false end
@@ -334,7 +339,7 @@ function CreateFrame(kind, name, parent, template)
     end
   end
   FRAMES = FRAMES or {} table.insert(FRAMES, f)
-  if name then NAMED[name] = f end
+  if name then NAMED[name] = f f.name = name end
   -- As in the game: in a fight a secure button, and any frame holding one, can't be shown, hidden,
   -- moved or changed by an addon (the game blocks it). Recorded in BLOCKED, the tests fail on it
   if type(template) == "string" and template:find("Secure") then SECURE[#SECURE + 1] = f end
@@ -404,11 +409,31 @@ function ShownChildren(parent)
   return t
 end
 function Same(a, b) return rawequal(a, b) end
+-- What's drawn on screen: textures and texts with something in them, shown, on a frame shown all the
+-- way up, and not see-through. skip: a frame whose drawing doesn't count (the minimap button)
+DRAWN = {}
+function Visible(f) while f do if not f.shown then return false end f = f.parent end return true end
+function Drawn(skip)
+  local out = {}
+  for _, t in ipairs(DRAWN) do
+    local o, under = t.owner, false
+    local g = o
+    while g do if rawequal(g, skip) then under = true break end g = g.parent end
+    local content = rawget(t, "tex") or rawget(t, "color") or (rawget(t, "text") and t.text ~= "")
+    if not under and t.shown and rawget(t, "alpha") ~= 0 and content and Visible(o) then
+      local g2 = o
+      while g2 and not rawget(g2, "name") do g2 = g2.parent end
+      out[#out + 1] = (g2 and g2.name or "?") .. ": " .. tostring(rawget(t, "text") or rawget(t, "tex") or "colour")
+    end
+  end
+  return out
+end
 function Fire(event, ...) for _, f in ipairs(FRAMES) do if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end end end
 function GlobalNames() local t = {} for k in pairs(_G) do t[k] = true end return t end
-''')
+'''
+lua.execute(MOCKS)
 
-lua.execute('''
+COMBAT_WRAP = '''
 -- PLAYER_REGEN_DISABLED is the last moment the game lets an addon change its secure buttons
 ENTERING_COMBAT = false
 local fire = Fire
@@ -417,7 +442,8 @@ Fire = function(event, ...)
   fire(event, ...)
   ENTERING_COMBAT = false
 end
-''')
+'''
+lua.execute(COMBAT_WRAP)
 before = set(lua.globals().GlobalNames().keys())
 
 load = lua.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
@@ -1712,6 +1738,79 @@ out = slash("boton" if es else "button")
 check(db.minimapButton.hide and not G.NAMED["DruidGodMinimapButton"].shown, "the minimap button can be hidden")
 slash("button")
 check(G.NAMED["DruidGodMinimapButton"].shown, "and shown again")
+
+# ---------------------------------------------------------------- Another class: nothing of DruidGod's on screen
+# The user has every ...God installed: in a mage, DruidGod mustn't draw anything over MageGod's. A clean
+# Lua, a fresh login as a mage with everything that would call for a reminder, then moving the displays
+
+
+def fresh_login(cls):
+    rt = LuaRuntime(unpack_returned_tuples=True)
+    said = []
+    rt.globals().py_print = lambda *a: said.append(" ".join(str(x) for x in a))
+    rt.globals().LOCALE = LOCALE
+    rt.execute(MOCKS)
+    rt.execute(COMBAT_WRAP)
+    g = rt.globals()
+    st = g.G
+    st["class"] = cls
+    st.known = rt.table()
+    for i in (1459, 3561, 2383, 1126, 467, 5176, 8921, 768, 5487, 16979, 16864, 29166, 20484):
+        st.known[i] = True
+    ld = rt.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
+    n = rt.table()
+    for fname in files:
+        ld(Path(ADDON, fname).read_text(encoding="utf-8"), fname)("DruidGod", n)
+    g.BuildItemYards(n)
+    # Everything that calls for a reminder: no food buff, worn gear, bags with 2 free slots, no
+    # reagents, a group missing its buffs, herbalism with its tracking off, an enemy targeted
+    st.auras = rt.table()
+    g.DURABILITY[5] = rt.table(10, 100)
+    g.FREE_SLOTS = 2
+    st.items = rt.table()
+    st.group = True
+    st.party = rt.table_from({"party1": rt.table()})
+    st.tracking = rt.table(rt.table(name="Find Herbs", spellID=2383, active=False, type="spell"))
+    st.target = rt.table(hostile=True)
+    st.absorb = 500
+    st.powerType, st.form = 1, 1
+    st.forms = rt.table_from([rt.table(132276, True, True, 5487)])
+    g.Fire("ADDON_LOADED", "DruidGod")
+    g.Fire("PLAYER_LOGIN")
+    for event in ("MINIMAP_UPDATE_TRACKING", "GROUP_ROSTER_UPDATE", "BAG_UPDATE_DELAYED", "UPDATE_INVENTORY_DURABILITY",
+                  "PLAYER_ENTERING_WORLD", "UNIT_ABSORB_AMOUNT_CHANGED", "UPDATE_SHAPESHIFT_FORM"):
+        g.Fire(event, "player")
+    g.Fire("PLAYER_SWING", 2.5, 0)
+    n.RefreshAll()
+    return rt, g, n, said
+
+
+rt2, g2, ns2, said2 = fresh_login("MAGE")
+button2 = g2.NAMED["DruidGodMinimapButton"]
+check(len(list(ns2.RepairReminders().values())) == 2 and len(list(ns2.ReagentReminders().values())) == 1
+      and len(list(ns2.GroupBuffReminders().values())) == 1 and ns2.GatherReminder() is not None,
+      "a mage with worn gear, bags almost full, no runes, a group without Arcane Intellect and herbs untracked")
+drawn = list(g2.Drawn(button2).values())
+check(drawn == [], f"DruidGod draws nothing of it on a mage: {drawn}")
+check(button2.shown, "only its minimap button")
+g2.CanMerchantRepair = lambda: True
+g2.MERCHANT = rt2.table(17031)
+g2.Fire("MERCHANT_SHOW")
+check(said2 == [], f"nor writes in the chat at a merchant (MageGod says it): {said2}")
+ns2.SetUnlocked(True)
+drawn = list(g2.Drawn(button2).values())
+check(drawn == [], f"nor while moving the displays: no samples, no boxes: {drawn}")
+for word in ("procs", "swing", "pulse", "debuffs", "buffs", "range"):
+    g2.SlashCmdList.DRUIDGOD(word)
+g2.G.now = g2.G.now + 1
+drawn = list(g2.Drawn(button2).values())
+check(drawn == [], f"nor when its tests are asked for: {drawn}")
+ns2.SetUnlocked(False)
+# The same login as a druid draws plenty: the check above does see things
+rt3, g3, ns3, said3 = fresh_login("DRUID")
+ns3.SetUnlocked(True)
+drawn3 = list(g3.Drawn(g3.NAMED["DruidGodMinimapButton"]).values())
+check(len(drawn3) > 20, f"as a druid the same login draws its displays ({len(drawn3)} pieces)")
 
 # Every text has its Spanish, save the ones that read the same
 if es:

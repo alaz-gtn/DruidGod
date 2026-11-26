@@ -240,6 +240,10 @@ end
 
 function ns.UpdateMana()
 	if not holder then return end
+	if not ns.IsDruid() then
+		holder:Hide()
+		return
+	end
 	local now = GetTime()
 	local form, rule = UpdateForm(now), UpdateRule(now)
 	formBar:SetShown(form)

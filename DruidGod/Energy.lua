@@ -82,6 +82,10 @@ end
 
 function ns.UpdateEnergy()
 	if not bar then return end
+	if not ns.IsDruid() then
+		bar:Hide()
+		return
+	end
 	if ns.unlocked then
 		Paint(0.6, 0.8) -- a sample to drag and size
 		bar:SetShown(db.enabled)

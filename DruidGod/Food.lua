@@ -271,6 +271,12 @@ end
 
 function ns.UpdateFood()
 	if not db then return end
+	-- Another class: nothing, not even the samples (its own ...God shows its food, gear and reagents)
+	if not ns.IsDruid() then
+		if not InCombatLockdown() then menu:Hide() end
+		list:Hide()
+		return
+	end
 	local food = ns.unlocked and db.enabled or not ns.unlocked and Missing()
 	local reagents = Reagents()
 	local y, width = 0, 120

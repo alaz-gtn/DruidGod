@@ -171,7 +171,10 @@ local function Fill(saved, default)
 	return saved
 end
 
+-- With another class nothing of DruidGod's shows, in the chat either: the family's shared files
+-- (Reagents, Repair) write at merchants through here, and that class's own ...God says it already
 function ns.Print(msg)
+	if not ns.IsDruid() then return end
 	print(L.PREFIX .. msg)
 end
 
@@ -395,6 +398,8 @@ function ns.Movable(frame, key, defaultPoint, label)
 	frame.mover = handle
 	ns.movers[key] = frame
 	ns.PlaceFrame(frame)
+	-- With another class the addon shows nothing: not even the spots displays hang from
+	if not ns.IsDruid() then frame:Hide() end
 end
 
 function ns.SetUnlocked(on)
@@ -409,7 +414,7 @@ function ns.SetUnlocked(on)
 	ns.RefreshAll() -- while unlocked the displays show a sample, so the boxes fit them
 	for _, frame in pairs(ns.movers) do
 		SizeHandle(frame)
-		frame.mover:SetShown(on)
+		frame.mover:SetShown(on and ns.IsDruid())
 	end
 	ns.Print(on and L.UNLOCKED or L.LOCKED)
 end

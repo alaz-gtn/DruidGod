@@ -129,7 +129,7 @@ local function Layout()
 		x = x + SIZE + GAP
 	end
 	group:SetSize(max(total, SIZE), SIZE)
-	group:SetShown(#shown > 0 or ns.unlocked)
+	group:SetShown(#shown > 0 or (ns.unlocked and ns.IsDruid()))
 	Sync()
 end
 
@@ -291,6 +291,13 @@ end
 
 function ns.UpdateReminders()
 	if not db then return end
+	-- Another class: nothing, not even the samples to drag (its own ...God shows its reminders)
+	if not ns.IsDruid() then
+		gatherPick, groupPick, formSpell = nil, nil, nil
+		for _, m in ipairs(members) do m.frame:Hide() end
+		Layout()
+		return
+	end
 	for _, slot in ipairs(SLOTS) do
 		local frame = byKey[slot].frame
 		local left

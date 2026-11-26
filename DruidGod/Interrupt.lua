@@ -83,6 +83,11 @@ end
 
 function ns.UpdateInterrupt()
 	if not frame then return end
+	if not ns.IsDruid() then
+		frame.breath:Stop()
+		frame:Hide()
+		return
+	end
 	if ns.unlocked then
 		if db.enabled then
 			Show(BASH[1]) -- a sample to drag

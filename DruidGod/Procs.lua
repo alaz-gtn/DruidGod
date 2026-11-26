@@ -531,6 +531,7 @@ end
 
 -- Shows a proc's sample a moment (or all of them), as you change how it looks
 function ns.PeekProcs(key)
+	if not ns.IsDruid() then return end
 	for _, e in ipairs(EFFECTS) do
 		if not key or key == e.key then e.testUntil = max(e.testUntil or 0, GetTime() + TEST_SECONDS) end
 	end
@@ -540,6 +541,7 @@ end
 
 -- And its burst again, as if the buff had just come
 function ns.TestProcs(key)
+	if not ns.IsDruid() then return end
 	for _, e in ipairs(EFFECTS) do
 		if not key or key == e.key then
 			if e.sampleShown then

@@ -145,6 +145,10 @@ end
 
 function ns.UpdateShield()
 	if not bar then return end
+	if not ns.IsDruid() then
+		bar:Hide()
+		return
+	end
 	if ns.unlocked then
 		-- A sample to drag and size
 		bar.status:SetMinMaxValues(0, 1700)
