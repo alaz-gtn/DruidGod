@@ -1808,6 +1808,10 @@ check(drawn == [], f"nor when its tests are asked for: {drawn}")
 ns2.SetUnlocked(False)
 # The same login as a druid draws plenty: the check above does see things
 rt3, g3, ns3, said3 = fresh_login("DRUID")
+normal3 = list(g3.Drawn(g3.NAMED["DruidGodMinimapButton"]).values())
+check(any(d.startswith("DruidGodFood") for d in normal3) and any(d.startswith("DruidGodRemindergroup") for d in normal3)
+      and any(d.startswith("DruidGodRemindergather") for d in normal3),
+      f"the same conditions as a druid, without moving anything: the food, gear and reagents list and its reminders show ({len(normal3)} pieces)")
 ns3.SetUnlocked(True)
 drawn3 = list(g3.Drawn(g3.NAMED["DruidGodMinimapButton"]).values())
 check(len(drawn3) > 20, f"as a druid the same login draws its displays ({len(drawn3)} pieces)")
