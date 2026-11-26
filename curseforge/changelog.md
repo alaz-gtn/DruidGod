@@ -1,3 +1,8 @@
+# 1.0.2
+
+- The interrupt warning no longer shows for casts that can't be interrupted (a Ravager's Throw Bone, say), even in a fight, when the game keeps that from addons: the game itself hides the icon then. It also follows a cast that becomes interruptible, or stops being so.
+- The interrupt warning is smaller by default (30). If you had changed its size, yours stays.
+
 # 1.0.1
 
 - With another class DruidGod shows nothing at all: no reminders, nothing to move (Move displays tells you it's for a druid), and no lines in the chat at merchants or when you reset your talents. The commands you type still answer. Handy if you have the whole family of addons installed: each class sees only its own.

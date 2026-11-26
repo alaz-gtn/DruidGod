@@ -7,7 +7,9 @@ local L = ns.L
 -- Whether the target is casting: UnitCastingInfo and UnitChannelInfo can be secret in a fight, but
 -- some of what they give never is (isTradeskill, as Forever's own documentation marks it), and they
 -- give nothing at all when the unit isn't casting. Whether the cast can be interrupted can be
--- secret: then the warning shows anyway. Ready: whether the cooldown is running is public in combat
+-- secret in a fight: then the game itself shows or hides the icon (SetAlphaFromBoolean on a frame
+-- inside the warning; the breathing goes on the outer one, as an alpha animation can't share a frame
+-- with a secret alpha). Ready: whether the cooldown is running is public in combat
 local BASH = { 5211, 6798, 8983 }
 local CHARGE = { 16979 } -- Feral Charge (Bear), trained at level 20 in Forever
 local POLL = 0.1
@@ -16,7 +18,8 @@ local DEFAULT_POINT = { "CENTER", "CENTER", 0, 160 }
 local db, frame, spot
 local elapsed = 0
 
--- What the target is casting: true when it is, false when not, nil when the game won't say
+-- Is the target casting: true, false, or nil when the game won't say. And can it be cut: true,
+-- false, or the game's secret "can't be cut" (as MageGod's Counterspell and ShamanGod's warning)
 local function Casting()
 	if not UnitExists("target") then return false end
 	for _, info in ipairs({ { UnitCastingInfo, 6, 8 }, { UnitChannelInfo, 6, 7 } }) do
@@ -29,9 +32,11 @@ local function Casting()
 			local skill = r[tradeskill + 1]
 			if skill ~= nil then
 				if ns.IsSecret(skill) then return nil end
-				local cannot = r[locked + 1]
-				-- A cast you can't interrupt, when the game says so
-				if not skill and not (cannot ~= nil and not ns.IsSecret(cannot) and cannot) then return true end
+				if not skill then
+					local cannot = r[locked + 1]
+					if ns.IsSecret(cannot) then return true, cannot end
+					return true, cannot ~= true
+				end
 			end
 		end
 	end
@@ -74,7 +79,11 @@ local function Place()
 	end
 end
 
-local function Show(spell)
+local function Show(spell, cuttable)
+	-- Whether it can be cut, as the game says even when it keeps it from the addon: the game shows or
+	-- hides the icon itself (the secret is "can't be cut": true hides it)
+	frame.inner:SetAlpha(1)
+	if ns.IsSecret(cuttable) then pcall(frame.inner.SetAlphaFromBoolean, frame.inner, cuttable, 0, 1) end
 	frame.icon:SetTexture(ns.SpellIcon(spell))
 	Place()
 	frame:Show()
@@ -96,14 +105,17 @@ function ns.UpdateInterrupt()
 		end
 		return
 	end
-	local spell
+	local spell, cuttable
 	if db.enabled and ns.IsDruid() and not ns.Dead() then
 		local hostile = UnitCanAttack("player", "target")
 		if ns.IsSecret(hostile) then hostile = true end
-		if hostile and Casting() then spell = Pick() end
+		local casting
+		casting, cuttable = Casting()
+		-- A secret can't be compared: only a plain "no" leaves it out here
+		if hostile and casting and (ns.IsSecret(cuttable) or cuttable) then spell = Pick() end
 	end
 	if spell then
-		Show(spell)
+		Show(spell, cuttable)
 	else
 		frame.breath:Stop()
 		frame:Hide()
@@ -141,13 +153,16 @@ events:SetScript("OnEvent", function(self, event)
 		frame = CreateFrame("Frame", "DruidGodInterrupt", UIParent)
 		frame:SetFrameStrata("HIGH")
 		frame:Hide()
-		-- A red edge that breathes, the icon inside it, the word under it
-		frame.edge = frame:CreateTexture(nil, "BACKGROUND")
+		-- A red edge that breathes, the icon inside it, the word under it. All of it on an inner frame,
+		-- whose alpha the game may set from a secret
+		frame.inner = CreateFrame("Frame", nil, frame)
+		frame.inner:SetAllPoints()
+		frame.edge = frame.inner:CreateTexture(nil, "BACKGROUND")
 		frame.edge:SetAllPoints()
 		frame.edge:SetColorTexture(1, 0.15, 0.1, 1)
-		frame.icon = frame:CreateTexture(nil, "ARTWORK")
+		frame.icon = frame.inner:CreateTexture(nil, "ARTWORK")
 		frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-		frame.text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+		frame.text = frame.inner:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 		frame.text:SetPoint("TOP", frame, "BOTTOM", 0, -2)
 		frame.text:SetTextColor(1, 0.3, 0.2)
 		frame.breath = frame:CreateAnimationGroup()
@@ -160,7 +175,8 @@ events:SetScript("OnEvent", function(self, event)
 		table.insert(ns.refreshers, ns.StyleInterrupt)
 		for _, name in ipairs({ "PLAYER_TARGET_CHANGED", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP",
 			"UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_INTERRUPTED",
-			"UNIT_SPELLCAST_FAILED", "UPDATE_SHAPESHIFT_FORM" }) do
+			"UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
+			"UPDATE_SHAPESHIFT_FORM" }) do
 			pcall(self.RegisterEvent, self, name) -- an event the game doesn't have would stop the file
 		end
 		-- Cooldowns and reach change on their own while the target casts

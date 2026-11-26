@@ -38,7 +38,7 @@ local defaults = {
 			faerieFire = true, demoralizing = true, roots = true, hibernate = true },
 	},
 	-- As a bear: your target casting, with Bash or Feral Charge ready and in reach (Interrupt.lua)
-	interrupt = { enabled = true, size = 40 },
+	interrupt = { enabled = true, size = 30 }, -- small, as the family's (40 in 1.0.0 and 1.0.1)
 	-- Herbalism or Mining: Find Herbs or Find Minerals off out in the world (Gathering.lua). last: the
 	-- one you had on last
 	gather = { enabled = true },
@@ -462,9 +462,13 @@ SlashCmdList.DRUIDGOD = function(msg)
 	end
 end
 
--- Settings saved by an older version, brought up to date (nothing yet: 0.1.0 is the first)
-local SETTINGS_VERSION = 1
+-- Settings saved by an older version, brought up to date. 2 (1.0.2): the interrupt warning at 30, not
+-- 40; one left at 40 takes the smaller size, one made another size stays
+local SETTINGS_VERSION = 2
 function ns.MigrateSettings(saved, fresh)
+	if not fresh and (saved.version or 1) < 2 and type(saved.interrupt) == "table" and saved.interrupt.size == 40 then
+		saved.interrupt.size = defaults.interrupt.size
+	end
 	saved.version = SETTINGS_VERSION
 end
 

@@ -292,6 +292,8 @@ function CreateFrame(kind, name, parent, template)
     return t
   end
   function f:SetAlpha(a) self.alpha = Unwrap(a) self.hiddenAlpha = issecretvalue(a) end
+  -- The game sets an alpha from a boolean, even a secret one
+  function f:SetAlphaFromBoolean(b, yes, no) if Unwrap(b) then self.alpha = yes else self.alpha = no end end
   function f:SetStatusBarColor(...) self.barColor = { ... } end
   function f:SetShown(v) self.shown = v and true or false end
   function f:Hide() self.shown = false end function f:Show() self.shown = true end
@@ -506,8 +508,12 @@ G.Fire("ADDON_LOADED", "DruidGod")
 G.Fire("PLAYER_LOGIN")
 db = G.DruidGodDB
 check(db.reminders.enabled and db.mana.form and db.energy.enabled and db.procs.clearcasting.enabled and db.swing.enabled
-      and db.range.enabled and db.version == 1, "settings filled in from the defaults")
+      and db.range.enabled and db.version == 2 and db.interrupt.size == 30, "settings filled in from the defaults")
 check(G.SLASH_DRUIDGOD1 == "/druidgod" and G.SLASH_DRUIDGOD2 == "/druida", "/druidgod and /druida")
+for size, want in ((40, 30), (50, 50)):
+    old = lua.table(interrupt=lua.table(size=size), version=1)
+    ns.MigrateSettings(old, False)
+    check(old.interrupt.size == want and old.version == 2, f"settings from 1.0.1, interrupt at {size}: now {old.interrupt.size}")
 slash("")
 check(G.NAMED["DruidGodOptions"] is not None and G.NAMED["DruidGodOptions"].shown, "/druidgod opens the options")
 slash("")
@@ -1388,9 +1394,15 @@ S.plate.UnitFrame = False  # a nameplate without the game's health bar: the warn
 G.Fire("PLAYER_TARGET_CHANGED")
 check(G.Same(itf.point[2], S.plate) and itf.point[3] == "RIGHT", "beside the target's nameplate when it has one")
 S.plate = None
-G.CAST = lua.table(G.SECRET, G.SECRET, G.SECRET, G.SECRET, G.SECRET, False, G.SECRET, G.SECRET, G.SECRET, None, 0)
+G.CAST = lua.table(G.SECRET, G.SECRET, G.SECRET, G.SECRET, G.SECRET, False, G.SECRET, G.Hidden(False), G.SECRET, None, 0)
 ns.UpdateInterrupt()
-check(itf.shown, "in a fight most of the cast is hidden, but not that there is one: still the warning")
+check(itf.shown and itf.inner.alpha == 1, "in a fight most of the cast is hidden, but not that there is one: still the warning")
+G.CAST = lua.table(G.SECRET, G.SECRET, G.SECRET, G.SECRET, G.SECRET, False, G.SECRET, G.Hidden(True), G.SECRET, None, 0)
+G.Fire("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "target")
+check(itf.shown and itf.inner.alpha == 0, "a cast it hides can't be cut (Throw Bone): the game itself hides the icon")
+G.CAST = lua.table(G.SECRET, G.SECRET, G.SECRET, G.SECRET, G.SECRET, False, G.SECRET, G.Hidden(False), G.SECRET, None, 0)
+G.Fire("UNIT_SPELLCAST_INTERRUPTIBLE", "target")
+check(itf.shown and itf.inner.alpha == 1, "and shows it again when it can be cut")
 G.CAST = lua.table("Fireball", "Fireball", 1, 0, 3000, False, "guid", True, 133, None, 0)
 ns.UpdateInterrupt()
 check(not itf.shown, "a cast that can't be interrupted, when the game says so: nothing")
