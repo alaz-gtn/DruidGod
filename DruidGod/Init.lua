@@ -49,6 +49,7 @@ local defaults = {
 	groupBuffs = { enabled = true },
 	-- Gear under this % or bags with this many free slots or fewer (Repair.lua): beside the chat
 	repair = { enabled = true, low = 25, bags = 2, auto = false },
+	groupNeeds = { enabled = true, anywhere = false, blessing = "wisdom" },
 	-- What's left of a shield on you: a protection potion, or one someone else put on you (a priest's)
 	shield = {
 		enabled = true, width = 160, height = 14, text = true, time = true,

@@ -595,6 +595,10 @@ local function Build()
 		function(v) db.repair.bags = v ns.RefreshRepair() end)
 	y = Check(page, y, ns.REPAIR_TEXT.OPT_AUTO, function() return db.repair.auto end, function(v) db.repair.auto = v end,
 		"Interface\\Icons\\INV_Misc_Coin_02")
+	y = Check(page, y, ns.GROUP_NEEDS_TEXT.OPT, function() return db.groupNeeds.enabled end,
+		function(v) db.groupNeeds.enabled = v ns.UpdateGroupNeeds() end)
+	y = Check(page, y, ns.GROUP_NEEDS_TEXT.OPT_ANYWHERE, function() return db.groupNeeds.anywhere end,
+		function(v) db.groupNeeds.anywhere = v ns.UpdateGroupNeeds() end)
 	y = Hint(page, y, L.GROUP_HINT)
 	y = Section(page, y, L.SEC_REAGENTS)
 	y = Check(page, y, format(L.OPT_REAGENTS, SpellName(1225503) or "Reagent Economy"),
