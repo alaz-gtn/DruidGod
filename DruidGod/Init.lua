@@ -44,11 +44,11 @@ local defaults = {
 	gather = { enabled = true },
 	-- Seeds for Rebirth and berries or thornroot for Gift of the Wild running low, beside the chat with
 	-- the food reminder (Reagents.lua). Not with the legacy talent Reagent Economy
-	reagents = { enabled = true },
+	reagents = { enabled = true, buy = false },
 	-- In a group, who is missing your Mark of the Wild (GroupBuffs.lua): in the reminders' row
 	groupBuffs = { enabled = true },
 	-- Gear under this % or bags with this many free slots or fewer (Repair.lua): beside the chat
-	repair = { enabled = true, low = 25, bags = 2 },
+	repair = { enabled = true, low = 25, bags = 2, auto = false },
 	-- What's left of a shield on you: a protection potion, or one someone else put on you (a priest's)
 	shield = {
 		enabled = true, width = 160, height = 14, text = true, time = true,

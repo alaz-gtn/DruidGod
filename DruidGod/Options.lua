@@ -593,11 +593,14 @@ local function Build()
 		function(v) db.repair.low = v ns.RefreshRepair() end)
 	y = Slider(page, y, L.OPT_REPAIR_BAGS, 0, 10, 1, function() return db.repair.bags end,
 		function(v) db.repair.bags = v ns.RefreshRepair() end)
+	y = Check(page, y, ns.REPAIR_TEXT.OPT_AUTO, function() return db.repair.auto end, function(v) db.repair.auto = v end,
+		"Interface\\Icons\\INV_Misc_Coin_02")
 	y = Hint(page, y, L.GROUP_HINT)
 	y = Section(page, y, L.SEC_REAGENTS)
 	y = Check(page, y, format(L.OPT_REAGENTS, SpellName(1225503) or "Reagent Economy"),
 		function() return db.reagents.enabled end, function(v) db.reagents.enabled = v ns.RefreshReagents() end,
 		C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(17034) or "Interface\\Icons\\INV_Misc_Food_02")
+	y = Check(page, y, ns.REAGENT_TEXT.OPT_BUY, function() return db.reagents.buy end, function(v) db.reagents.buy = v end)
 	y = Section(page, y, L.SEC_GATHER)
 	y = Check(page, y, format(L.OPT_GATHER, SpellName(2383) or "Find Herbs", SpellName(2580) or "Find Minerals"),
 		function() return db.gather.enabled end, function(v) db.gather.enabled = v Reminders() end,
