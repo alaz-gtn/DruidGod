@@ -1,3 +1,7 @@
+# 1.2.0
+
+- **Reagent vendors on the world map**: the vendors who sell the reagents of the spells you know (the seeds for Rebirth, the herbs for Gift of the Wild), only your faction's, each pin with the reagent's icon. Hover one for what it has of yours and how many you carry; click it for a waypoint (TomTom's if you have it). None with Reagent Economy. An option in the reagents section turns it off. Data from QuestieDB. If you update with the game open, restart it: the addon brings a new Libs folder.
+
 # 1.1.1
 
 - **Group buffs (Mark of the Wild) only for who you can buff now**: a party member in another city, out of sight or out of range no longer counts, so being grouped with someone far away doesn't nag you. It looks again every couple of seconds while you're in a group (out of combat), so the reminder comes as soon as they walk up.
