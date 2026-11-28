@@ -1311,6 +1311,49 @@ poll()
 check(pplace.shown and part.icon.tex == 22812, "Barkskin back after a minute in a fight, its time hidden: the pulse")
 S.now = S.now + 2
 pplace.scripts.OnUpdate(pplace, 0)
+# In combat, instant spells one after another: the global cooldown never stops, and the game
+# won't say whose cooldown it is (its timer may even count the global one)
+def gcd(active):
+    G.COOLDOWNS[61304] = lua.table(isActive=active, duration=G.SECRET, startTime=G.SECRET)
+
+
+def hidden_gcd(**kw):
+    cooldown(22812, isActive=True, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET, **kw)
+
+
+for _ in range(5):
+    gcd(True)
+    hidden_gcd()
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    for _ in range(7):
+        S.now = S.now + 0.2
+        poll()
+gcd(False)
+cooldown(22812, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pplace.shown, "in combat, five global cooldowns in a row: no pulse")
+# Barkskin cast in a fight, unseen: once the global cooldown is over it still cools down, so it's its own
+for kw in ({}, {"secretZero": True}):
+    G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+    gcd(True)
+    hidden_gcd(**kw)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    S.now = S.now + 1.5
+    gcd(False)
+    poll()
+    for i in range(40):
+        gcd(i % 2 == 0)
+        S.now = S.now + 1.5
+        poll()
+    cooldown(22812, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET, **kw)
+    gcd(True)
+    poll()
+    check(pplace.shown and part.icon.tex == 22812,
+          "in combat, Barkskin back after a minute, even under other global cooldowns: the pulse"
+          + (" (its timer hidden too)" if kw else ""))
+    S.now = S.now + 2
+    pplace.scripts.OnUpdate(pplace, 0)
+G.COOLDOWNS[61304] = None
 S.combat = False
 cooldown(5211, isActive=True, duration=60, startTime=S.now, isOnGCD=False)
 G.Fire("SPELL_UPDATE_COOLDOWN")
