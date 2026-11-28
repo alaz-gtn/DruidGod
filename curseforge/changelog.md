@@ -1,3 +1,7 @@
+# 1.3.4
+
+- **No more false "ready again" pulses in combat when the game won't tell about the global cooldown**: casting spell after spell could still make Barkskin, Innervate and the rest pulse without being used. Now they are checked together, with Wrath (no cooldown of its own) as a yardstick: when all of them are cooling down at once it's the global cooldown; one still cooling down while the others are ready is on its own cooldown, and still pulses when it's back.
+
 # 1.3.3
 
 - **No more Lua errors in a group** ("Auras cannot be accessed when secret"): when a party member was fighting and you weren't, the game hides their buffs, and asking for them is an error in Forever. Now the addon checks first and leaves that member out until the fight is over.

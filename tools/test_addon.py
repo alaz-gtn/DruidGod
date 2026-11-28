@@ -1313,6 +1313,8 @@ poll()
 check(pplace.shown and part.icon.tex == 22812, "Barkskin back after a minute in a fight, its time hidden: the pulse")
 S.now = S.now + 2
 pplace.scripts.OnUpdate(pplace, 0)
+# Only Barkskin to go by for now: what the game says of the global cooldown itself (61304)
+know(29166, 5211, on=False)
 # In combat, instant spells one after another: the global cooldown never stops, and the game
 # won't say whose cooldown it is (its timer may even count the global one)
 def gcd(active):
@@ -1410,6 +1412,62 @@ S.LOC = 0
 check(pplace.shown and part.icon.tex == 22812, "back while still silenced: its pulse comes")
 S.now = S.now + 2
 pplace.scripts.OnUpdate(pplace, 0)
+# Innervate, Barkskin and Bash known, and Wrath, which has no cooldown of its own: the global
+# cooldown shows all of them cooling down, and the game may not say a thing about it (no 61304)
+know(29166, 5211)
+G.COOLDOWNS[61304] = None
+SHARED = (29166, 22812, 5211, 5176)
+
+
+def all_cooling(active, only=None):
+    for i in only or SHARED:
+        G.COOLDOWNS[i] = lua.table(isActive=active, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+
+
+def four_gcds():
+    for _ in range(4):
+        all_cooling(True)
+        G.Fire("SPELL_UPDATE_COOLDOWN")
+        for _ in range(7):
+            S.now = S.now + 0.2
+            poll()
+    all_cooling(False)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+
+
+four_gcds()
+check(not pplace.shown, "in combat, four global cooldowns in a row, the game saying nothing of them: no pulse")
+# The global one never running, as the game says: still all of them at once, so not theirs
+G.COOLDOWNS[61304] = lua.table(isActive=False, duration=0, startTime=0)
+four_gcds()
+check(not pplace.shown, "the game says the global cooldown isn't running, and all of them cool down together: no pulse")
+G.COOLDOWNS[61304] = None
+# Barkskin cast in the fight, unseen: once the others are ready it still cools down
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+all_cooling(True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.now = S.now + 1.5
+all_cooling(False, (29166, 5211, 5176))
+poll()
+check(watch["barkskin"].own and not pplace.shown, "Barkskin cooling down with the others ready: its own")
+for _ in range(10):
+    S.now = S.now + 1
+    poll()
+all_cooling(False, (22812,))
+poll()
+check(pplace.shown and part.icon.tex == 22812, "Barkskin back: its pulse")
+S.now = S.now + 2
+pplace.scripts.OnUpdate(pplace, 0)
+# Barkskin the only one of them you know: Wrath alone tells the global cooldown
+know(29166, 5211, on=False)
+SHARED = (22812, 5176)
+four_gcds()
+check(not pplace.shown, "only Barkskin known, Wrath cooling down with it: no pulse")
+know(29166, 5211)
+SHARED = (29166, 22812, 5211, 5176)
+for i in (29166, 22812, 5211):
+    cooldown(i, isActive=False, duration=0, startTime=0, isOnGCD=False)
+G.COOLDOWNS[5176] = None
 S.combat = False
 cooldown(5211, isActive=True, duration=60, startTime=S.now, isOnGCD=False)
 G.Fire("SPELL_UPDATE_COOLDOWN")

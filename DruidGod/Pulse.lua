@@ -94,12 +94,15 @@ local function Locked(spell)
 	end
 end
 
--- Is that its own cooldown and not the global one? nil when the game won't say
-local function Own(spell, info)
+-- Is that its own cooldown and not the global one? nil when the game won't say. What the game says
+-- outright goes first; then what the others say (alone, from Alone below); its timer only last,
+-- since in a fight it may count the global one with no way to tell
+local function Own(spell, info, alone)
 	local duration = info.duration
 	if duration and not ns.IsSecret(duration) then return duration > GCD_MAX end
 	local gcd = info.isOnGCD
 	if gcd ~= nil and not ns.IsSecret(gcd) then return not gcd end
+	if alone ~= nil then return alone end
 	if C_Spell.GetSpellCooldownDuration then
 		local timer = C_Spell.GetSpellCooldownDuration(spell, true)
 		local zero = timer and timer.IsZero and timer:IsZero()
@@ -109,6 +112,36 @@ local function Own(spell, info)
 			return not zero
 		end
 	end
+end
+
+-- These wait for the global cooldown, and a silence shows them all cooling down at once. One of
+-- them ready says none of that is running, so another one still cooling down is on its own
+-- cooldown. Wrath goes with them as a yardstick: no cooldown of its own, and every druid knows it
+-- from level 1. Never one off the global cooldown (Nature's Swiftness, Enrage, Feral Charge, Tiger's
+-- Fury, Dash): ready while it runs, it would take the global one for a spell's own. Read once per
+-- look, for all of them
+local SHARED = { innervate = true, rebirth = true, tranquility = true, barkskin = true, frenzied = true,
+	challengingRoar = true, bash = true, swiftmend = true }
+local WRATH = { 5176 }
+local wrath -- the rank you know
+local coolingNow = {}
+
+-- Is it cooling down on its own? true: another one is ready. false: all of them are cooling down,
+-- the others not on their own cooldowns either. nil when it can't tell (only one of them known)
+local function Alone(key)
+	if not SHARED[key] then return nil end
+	local any = false
+	for _, w in ipairs(WATCH) do
+		if w.key ~= key and SHARED[w.key] then
+			local c = coolingNow[w.key]
+			if c == false then return true end
+			if c == true and not (w.real or w.own) then any = true end
+		end
+	end
+	local c = coolingNow.wrath
+	if c == false then return true end
+	if c == true then any = true end
+	if any then return false end
 end
 
 -- How it looks t seconds in: its alpha, its size, and the shine's
@@ -203,7 +236,9 @@ local function Check(w, now)
 		-- What it shows now may be the silence's: its wait starts again when that is over
 		w.own, w.since = false, now
 	elseif cooling then
-		local own = not w.own and Own(w.spell, info)
+		local alone
+		if not w.real and not w.own then alone = Alone(w.key) end
+		local own = not w.own and Own(w.spell, info, alone)
 		if own then w.own, w.real = true, true end
 		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
 		-- another chain them for longer than any one, and that isn't the spell's own coming back.
@@ -233,6 +268,24 @@ local function Busy(w)
 	return w.since or w.own
 end
 
+-- One look at all of them: is any still to come back?
+local function Look()
+	for _, w in ipairs(WATCH) do
+		local c
+		if SHARED[w.key] and w.spell then c = Cooling(w.spell) end
+		coolingNow[w.key] = c
+	end
+	local c
+	if wrath then c = Cooling(wrath) end
+	coolingNow.wrath = c
+	local now, any = GetTime(), false
+	for _, w in ipairs(WATCH) do
+		Check(w, now)
+		any = any or Busy(w)
+	end
+	return any
+end
+
 -- Watched often only while one is cooling down, or just cast
 local poller = CreateFrame("Frame")
 poller:Hide()
@@ -241,27 +294,18 @@ poller:SetScript("OnUpdate", function(self, elapsed)
 	waited = waited + elapsed
 	if waited < POLL then return end
 	waited = 0
-	local now, any = GetTime(), false
-	for _, w in ipairs(WATCH) do
-		Check(w, now)
-		any = any or Busy(w)
-	end
-	if not any then self:Hide() end
+	if not Look() then self:Hide() end
 end)
 
 local function Watch()
-	local now, any = GetTime(), false
-	for _, w in ipairs(WATCH) do
-		Check(w, now)
-		any = any or Busy(w)
-	end
-	if any then poller:Show() end
+	if Look() then poller:Show() end
 end
 
 local function Resolve()
 	for _, w in ipairs(WATCH) do
 		w.spell = ns.KnownSpell(w.ids)
 	end
+	wrath = ns.KnownSpell(WRATH)
 end
 
 -- The spell's name as the game writes it
