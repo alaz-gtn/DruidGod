@@ -157,6 +157,8 @@ C_Spell.GetSpellCooldownDuration = function(id)
   local cd = COOLDOWNS[id]
   return { IsZero = function() if cd and cd.secretZero then return SECRET end return not (cd and cd.isActive and not cd.gcd) end }
 end
+G.LOC = 0
+C_LossOfControl = { GetActiveLossOfControlDataCount = function() return G.LOC end }
 C_Spell.IsSpellUsable = function(id) return not UNUSABLE[id] end
 C_UnitAuras = { GetAuraDataByIndex = function(unit, i)
   if G.secret then return SECRET end
@@ -1354,6 +1356,60 @@ for kw in ({}, {"secretZero": True}):
     S.now = S.now + 2
     pplace.scripts.OnUpdate(pplace, 0)
 G.COOLDOWNS[61304] = None
+# A mob silences you: every spell shows cooling down for 4 s, and none of them was
+S.LOC = 1
+for _ in range(20):
+    hidden_gcd()
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0
+cooldown(22812, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pplace.shown, "a silence ending: no pulse")
+S.LOC = 1
+cooldown(22812, isActive=True, duration=4, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(20):
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0  # the game says it's over a moment before the spells
+S.now = S.now + 0.2
+poll()
+cooldown(22812, isActive=False, duration=0, startTime=0, isOnGCD=False)
+S.now = S.now + 0.1
+poll()
+check(not pplace.shown, "a silence ending, its time showing: no pulse")
+# Barkskin already cooling down when the silence comes: it still pulses when it's back
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 22812)
+cooldown(22812, isActive=True, duration=60, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.LOC = 1
+S.now = S.now + 4
+poll()
+S.LOC = 0
+S.now = S.now + 56
+cooldown(22812, isActive=False, duration=0, startTime=0, isOnGCD=False)
+poll()
+check(pplace.shown and part.icon.tex == 22812, "cooling down before a silence: its pulse still comes")
+S.now = S.now + 2
+pplace.scripts.OnUpdate(pplace, 0)
+# Silenced in its last seconds: it comes back while the silence still holds every spell
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 22812)
+cooldown(22812, isActive=True, duration=60, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.now = S.now + 57
+poll()
+S.LOC = 1
+for _ in range(15):
+    S.now = S.now + 0.2
+    poll()
+cooldown(22812, isActive=False, duration=0, startTime=0, isOnGCD=False)
+S.now = S.now + 0.2
+poll()
+S.LOC = 0
+check(pplace.shown and part.icon.tex == 22812, "back while still silenced: its pulse comes")
+S.now = S.now + 2
+pplace.scripts.OnUpdate(pplace, 0)
 S.combat = False
 cooldown(5211, isActive=True, duration=60, startTime=S.now, isOnGCD=False)
 G.Fire("SPELL_UPDATE_COOLDOWN")
