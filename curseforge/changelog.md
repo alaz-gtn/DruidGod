@@ -1,3 +1,7 @@
+# 1.3.5
+
+- **One click less for your XP food**: with only one kind of it in your bags, clicking the "No XP from food" reminder eats it right away, without opening the list. Its tooltip shows the food. With two kinds or more, the click opens the list to pick from, as before; if you're down to one with the list open, it closes.
+
 # 1.3.4
 
 - **No more false "ready again" pulses in combat when the game won't tell about the global cooldown**: casting spell after spell could still make Barkskin, Innervate and the rest pulse without being used. Now they are checked together, with Wrath (no cooldown of its own) as a yardstick: when all of them are cooling down at once it's the global cooldown; one still cooling down while the others are ready is on its own cooldown, and still pulses when it's back.

@@ -446,6 +446,9 @@ Fire = function(event, ...)
   fire(event, ...)
   ENTERING_COMBAT = false
 end
+-- and, as in the game, while it runs there's no lockdown yet
+local lockdown = InCombatLockdown
+InCombatLockdown = function() return not ENTERING_COMBAT and lockdown() end
 '''
 lua.execute(COMBAT_WRAP)
 before = set(lua.globals().GlobalNames().keys())
@@ -616,7 +619,15 @@ check(flist.shown and flist.point[1] == "LEFT" and G.Same(flist.point[2], G.Chat
 check(frow.stripe.color[1] == 1 and abs(frow.stripe.color[2] - 0.49) < 0.01, "an orange stripe: the druid's look")
 S.bags = lua.table_from({0: lua.table_from([lua.table(700, 5), lua.table(701, 10), lua.table(703, 2)])})
 G.Fire("BAG_UPDATE_DELAYED")
-frow.scripts.OnClick(frow)
+
+
+def click_row():
+    for down in (True, False):
+        frow.hooks.OnClick(frow, "LeftButton", down)
+
+
+check(frow.attrs["type"] is None and frow.attrs["item"] is None, "two kinds of XP food: the click doesn't eat either")
+click_row()
 
 
 def menu_rows():
@@ -629,7 +640,7 @@ entry = list(G.ShownChildren(fmenu).values())[0]
 for down in (True, False):
     entry.hooks.OnClick(entry, "LeftButton", down)
 check(not fmenu.shown, "you pick one: the list goes")
-frow.scripts.OnClick(frow)
+click_row()
 G.Fire("PLAYER_REGEN_DISABLED")
 check(not fmenu.shown, "a fight starts: the list goes")
 S.combat = True
@@ -638,11 +649,33 @@ check(not frow.shown, "no food reminder in combat")
 S.combat = False
 G.Fire("PLAYER_REGEN_ENABLED")
 check(frow.shown, "back after it")
+# Only one kind of XP food: the click eats it, no list to pick it from
+click_row()
+check(fmenu.shown, "the list open again")
+S.bags = lua.table_from({0: lua.table_from([lua.table(700, 5), lua.table(701, 10)])})
+G.Fire("BAG_UPDATE_DELAYED")
+check(not fmenu.shown and frow.shown and frow.text.text == L.FOOD_MISSING
+      and frow.attrs["type"] == "item" and frow.attrs["item"] == "item:700",
+      f"one kind left: the open list goes, and the row eats it ({frow.attrs['type']}, {frow.attrs['item']})")
+click_row()
+check(not fmenu.shown, "a click on it: no list")
+frow.scripts.OnEnter(frow)
+check(L.CLICK_EAT in list(G.TOOLTIP.values()), f"its tooltip says the click eats it: {list(G.TOOLTIP.values())}")
+ns.SetUnlocked(True)
+check(frow.shown and frow.attrs["type"] is None, "moving the displays: the sample row eats nothing")
+ns.SetUnlocked(False)
+check(frow.attrs["item"] == "item:700", "and eats again once locked")
+S.bags = lua.table_from({0: lua.table_from([lua.table(700, 5), lua.table(703, 2)])})
+G.Fire("BAG_UPDATE_DELAYED")
+check(frow.attrs["type"] is None and frow.attrs["item"] is None, "two kinds again: back to the list")
+click_row()
+check(len(menu_rows()) == 2, f"which opens: {menu_rows()}")
+click_row()
 S.bags = lua.table()
 G.Fire("BAG_UPDATE_DELAYED")
-frow.scripts.OnClick(frow)
+click_row()
 check(menu_rows() == [(L.NO_XP_FOOD, None, None)], f"none in the bags: it says so: {menu_rows()}")
-frow.scripts.OnClick(frow)
+click_row()
 auras(Mark_of_the_Wild=(3000, 3600), Thorns=(500, 600), Well_Fed=(800, 900))
 check(not frow.shown, "Well Fed: gone")
 auras(Mark_of_the_Wild=(3000, 3600), Thorns=(500, 600))

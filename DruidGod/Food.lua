@@ -3,7 +3,8 @@ local L = ns.L
 
 -- Small reminders stacked beside the chat, out of combat, all as long as the longest (as MageGod's):
 -- - When you aren't Well Fed: in Forever cooked food also gives +5% XP from kills. Clicking it opens
---   the list of the XP food in your bags; a click on one eats it. Eating is a protected action, so
+--   the list of the XP food in your bags; a click on one eats it. With only one kind in your bags
+--   the click eats that one, no list to pick it from. Eating is a protected action, so the row and
 --   the list's rows are the game's secure buttons: they only change out of combat
 -- - Your reagents running low (Reagents.lua, the family's shared file): the seeds for your best
 --   Rebirth and what your Gift of the Wild spends. The tooltip says what spends it
@@ -271,9 +272,12 @@ end
 
 function ns.UpdateFood()
 	if not db then return end
+	-- The food row is one of the game's secure buttons, and the stack holds it: in a fight neither
+	-- can change. It all went when the fight started, and comes back once it's over
+	if InCombatLockdown() then return end
 	-- Another class: nothing, not even the samples (its own ...God shows its food, gear and reagents)
 	if not ns.IsDruid() then
-		if not InCombatLockdown() then menu:Hide() end
+		menu:Hide()
 		list:Hide()
 		return
 	end
@@ -281,6 +285,14 @@ function ns.UpdateFood()
 	local reagents = Reagents()
 	local y, width = 0, 120
 	if food then
+		-- Only one XP food in your bags: the click eats it, no list to pick it from. The list it had
+		-- open goes
+		local id = not ns.unlocked and #foodStock == 1 and foodStock[1].id or nil
+		local use = id and ("item:" .. id) or nil
+		if row:GetAttribute("type") ~= (use and "item" or nil) then row:SetAttribute("type", use and "item" or nil) end
+		if row:GetAttribute("item") ~= use then row:SetAttribute("item", use) end
+		row.itemID = id
+		if id then menu:Hide() end
 		ns.ThinFont(row.text, 13)
 		row.text:SetText(L.FOOD_MISSING)
 		width = max(width, row.text:GetStringWidth() + ROW + 24)
@@ -289,7 +301,7 @@ function ns.UpdateFood()
 		row:Show()
 		y = ROW + ROW_GAP
 	else
-		if not InCombatLockdown() then menu:Hide() end
+		menu:Hide()
 		row:Hide()
 	end
 	for i, r in ipairs(reagents) do
@@ -351,14 +363,18 @@ function list:placeDefault()
 	return true
 end
 
-row = CreateFrame("Button", nil, list)
+row = CreateFrame("Button", "DruidGodFoodRow", list, "SecureActionButtonTemplate")
 row:SetSize(150, ROW)
 row:Hide()
 Dress(row)
 row.icon:SetDesaturated(true)
-row:RegisterForClicks("LeftButtonUp")
-row:SetScript("OnClick", ToggleMenu)
+row:RegisterForClicks("AnyUp", "AnyDown")
+-- With one kind of XP food the game eats it (the button's item); with more, the list to pick from
+row:HookScript("OnClick", function(self, _, down)
+	if not down and not self.itemID then ToggleMenu() end
+end)
 row:SetScript("OnEnter", function(self)
+	if self.itemID then return MenuRow_OnEnter(self) end
 	GameTooltip:SetOwner(self, "ANCHOR_TOP")
 	GameTooltip:AddLine(L.FOOD_MISSING, 1, 1, 1)
 	GameTooltip:AddLine(L.CLICK_FOOD, 1, 0.62, 0.3)
