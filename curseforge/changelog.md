@@ -1,3 +1,7 @@
+# 1.3.9
+
+- **No missing buffs in battlegrounds**: the row of buffs your group can give you no longer shows in battlegrounds or arenas, where the group is a raid too, even with the "also outside" option on.
+
 # 1.3.8
 
 - Missing buffs row: in a raid a blessing is only asked for while you carry none (with more paladins than blessings it asked all the time), and if the blessing you picked is already on you it offers one you lack.

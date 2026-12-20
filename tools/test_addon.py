@@ -2283,7 +2283,7 @@ local saved = { IsInInstance = IsInInstance, IsInGroup = IsInGroup, IsInRaid = I
   UnitIsUnit = UnitIsUnit, UnitClass = UnitClass, aura = C_UnitAuras.GetAuraDataByIndex, SendChatMessage = SendChatMessage,
   UnitIsDeadOrGhost = UnitIsDeadOrGhost, InCombatLockdown = InCombatLockdown, name = C_Spell.GetSpellName }
 G.needs = { party = {}, buffs = {}, inside = false, sent = {} }
-IsInInstance = function() return G.needs.inside, G.needs.inside and "party" or "none" end
+IsInInstance = function() return G.needs.inside, G.needs.inside and (G.needs.kind or "party") or "none" end
 IsInGroup = function() return #G.needs.party > 0 end
 IsInRaid = function() return G.needs.raid and true or false end
 UnitExists = function(u) local i = type(u) == "string" and (u:match("^party(%d)$") or u:match("^raid(%d+)$")) if i then return G.needs.party[tonumber(i)] ~= nil end return saved.UnitExists(u) end
@@ -2378,8 +2378,18 @@ db.groupNeeds.enabled = True
 N.inside = False
 db.groupNeeds.anywhere = True
 check(shown() == want, "with 'also outside': out in the world too")
-db.groupNeeds.anywhere = False
+# 20 Dec: the row came up in battlegrounds, where the group is a raid too
 N.inside = True
+for kind in ("pvp", "arena"):
+    N.kind = kind
+    db.groupNeeds.anywhere = True
+    check(shown() == [], f"in a battleground or arena ({kind}), even with 'also outside': nothing")
+    db.groupNeeds.anywhere = False
+    check(shown() == [], f"in a battleground or arena ({kind}): nothing")
+N.kind = "raid"
+check(shown() == want, "in a raid: the row")
+N.kind = None
+check(shown() == want, "back in a dungeon: the row again")
 N["class"] = "HUNTER" if me != "HUNTER" else "MAGE"
 check(shown() == [], "another class's character: this addon draws nothing")
 N["class"] = me
